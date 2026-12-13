@@ -150,6 +150,12 @@ export abstract class DocumentManager {
         const urls = await Promise.all(promises);
 
         requestAnimationFrame(() => {
+            // The lookups above take long enough for playback to start meanwhile;
+            // the details view hides the video, leaving only its audio.
+            if (!this.isIdleView()) {
+                return;
+            }
+
             this.setWaitingBackdrop(urls[0], item);
             this.setDetailImage(urls[1]);
             this.setLogo(urls[2]);
@@ -269,6 +275,20 @@ export abstract class DocumentManager {
             this.setVisibility(criticRating, false);
             this.setVisibility(criticRatingValue, false);
         }
+    }
+
+    /**
+     * Whether the visible view is one shown while nothing plays. Playback
+     * sets Loading before the player leaves IDLE, so this also covers loads
+     * that are still fetching their playback info.
+     * @returns true for the waiting and details views
+     */
+    private static isIdleView(): boolean {
+        return (
+            this.status === AppStatus.Unset ||
+            this.status === AppStatus.Waiting ||
+            this.status === AppStatus.Details
+        );
     }
 
     /**
